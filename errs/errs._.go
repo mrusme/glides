@@ -66,6 +66,9 @@ var (
 	ErrFilePathInvalid error = errors.New(
 		"err_file_path_invalid",
 	)
+	ErrMessageHeaderInvalid error = errors.New(
+		"err_message_header_invalid",
+	)
 	ErrTargetIDNotFound error = errors.New(
 		"err_target_id_not_found",
 	)

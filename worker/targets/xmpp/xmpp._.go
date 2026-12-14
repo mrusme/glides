@@ -63,7 +63,6 @@ func New(
 
 func (t *XMPP) Load() error {
 	t.rt.Info("load target", "xmpp", "id", t.def.ID)
-	t.rt.Debug("config", t.def)
 
 	t.opts = xmppclient.Options{
 		Host:               t.def.XMPP.Server,

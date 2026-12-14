@@ -16,6 +16,7 @@ type Message struct {
 	Address  string
 	Lang     string
 	Subject  string
+	Headers  map[string]string
 }
 
 type Key struct {

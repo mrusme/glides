@@ -38,6 +38,9 @@ func HandlerFor[P any](
 			); err != nil {
 				return err
 			}
+			if err = setHeaders(msg, m.Headers); err != nil {
+				return err
+			}
 
 			messages = append(messages, msg)
 		}

@@ -77,9 +77,7 @@ func New(opts Opts) (rt *Runtime, err error) {
 	}
 
 	rt.logger = slog.New(
-		slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-			Level: rt.loggerLevel,
-		}),
+		slog.NewJSONHandler(os.Stdout, handlerOptions(rt.loggerLevel)),
 	)
 	rt.ALogger = NewAsyncLogger(rt.logger)
 

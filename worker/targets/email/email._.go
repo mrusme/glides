@@ -38,7 +38,6 @@ func New(
 
 func (t *Email) Load() error {
 	t.rt.Info("load target", "email", "id", t.def.ID)
-	t.rt.Debug("config", t.def)
 	return nil
 }
 

@@ -8,6 +8,7 @@ import (
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/util"
 )
 
 type Markdown struct {
@@ -30,12 +31,26 @@ func extensions() goldmark.Option {
 	)
 }
 
-func New() (*Markdown, error) {
+func New(opts ...Option) (*Markdown, error) {
 	md := new(Markdown)
 
-	md.md = goldmark.New(
-		extensions(),
-	)
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+
+	if o.empty() {
+		md.md = goldmark.New(
+			extensions(),
+		)
+	} else {
+		md.md = goldmark.New(
+			extensions(),
+			goldmark.WithParserOptions(
+				parser.WithASTTransformers(util.Prioritized(linkTransformer{o}, 100)),
+			),
+		)
+	}
 
 	md.docs = goldmark.New(
 		extensions(),

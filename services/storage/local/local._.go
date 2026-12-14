@@ -6,13 +6,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"xn--gckvb8fzb.com/glides/errs"
 	"xn--gckvb8fzb.com/glides/services/config"
 )
 
 type Local struct {
-	cfg config.Storage
+	cfg  config.Storage
+	root atomic.Pointer[os.Root]
 }
 
 func New(cfg config.Storage) (st *Local, err error) {
@@ -28,10 +30,24 @@ func (st *Local) Startup() (err error) {
 		return errs.ErrFilePathInvalid
 	}
 
-	return os.MkdirAll(st.cfg.Local.Path, 0o755)
+	if err = os.MkdirAll(st.cfg.Local.Path, 0o755); err != nil {
+		return err
+	}
+
+	root, err := os.OpenRoot(st.cfg.Local.Path)
+	if err != nil {
+		return err
+	}
+	if old := st.root.Swap(root); old != nil {
+		return old.Close()
+	}
+	return nil
 }
 
 func (st *Local) Shutdown() (err error) {
+	if root := st.root.Swap(nil); root != nil {
+		return root.Close()
+	}
 	return nil
 }
 
@@ -45,6 +61,20 @@ func (st *Local) resolvePath(dest string) (fullPath string, err error) {
 	}
 
 	return fullPath, nil
+}
+
+func (st *Local) relativePath(dest string) (root *os.Root, rel string, err error) {
+	if root = st.root.Load(); root == nil {
+		return nil, "", errs.ErrUnavailable
+	}
+
+	fullPath, err := st.resolvePath(dest)
+	if err != nil {
+		return nil, "", err
+	}
+
+	rel, err = filepath.Rel(filepath.Clean(st.cfg.Local.Path), fullPath)
+	return root, rel, err
 }
 
 func (st *Local) StoreFileName(src string, dest string) (err error) {
@@ -66,12 +96,12 @@ func (st *Local) StoreFile(src io.ReadSeeker, dest string) (err error) {
 		return errs.ErrFilePathInvalid
 	}
 
-	var fullPath string
-	if fullPath, err = st.resolvePath(dest); err != nil {
+	root, rel, err := st.relativePath(dest)
+	if err != nil {
 		return err
 	}
 
-	if err = os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+	if err = root.MkdirAll(filepath.Dir(rel), 0o755); err != nil {
 		return err
 	}
 
@@ -80,7 +110,7 @@ func (st *Local) StoreFile(src io.ReadSeeker, dest string) (err error) {
 	}
 
 	var dstFile *os.File
-	if dstFile, err = os.Create(fullPath); err != nil {
+	if dstFile, err = root.Create(rel); err != nil {
 		return err
 	}
 	defer dstFile.Close()
@@ -106,12 +136,12 @@ func (st *Local) GetFile(dest string) (reader io.ReadCloser, err error) {
 		return nil, errs.ErrFilePathInvalid
 	}
 
-	var fullPath string
-	if fullPath, err = st.resolvePath(dest); err != nil {
+	root, rel, err := st.relativePath(dest)
+	if err != nil {
 		return nil, err
 	}
 
-	return os.Open(fullPath)
+	return root.Open(rel)
 }
 
 func (st *Local) DeleteFile(dest string) (err error) {
@@ -119,10 +149,10 @@ func (st *Local) DeleteFile(dest string) (err error) {
 		return errs.ErrFilePathInvalid
 	}
 
-	var fullPath string
-	if fullPath, err = st.resolvePath(dest); err != nil {
+	root, rel, err := st.relativePath(dest)
+	if err != nil {
 		return err
 	}
 
-	return os.Remove(fullPath)
+	return root.Remove(rel)
 }

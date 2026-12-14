@@ -6,10 +6,10 @@ import (
 
 const ServiceID string = "_markdown"
 
-func Register(rt *runtime.Runtime) (srv *Markdown, err error) {
+func Register(rt *runtime.Runtime, opts ...Option) (srv *Markdown, err error) {
 	rt.Debug("new", "markdown")
 
-	if srv, err = New(); err != nil {
+	if srv, err = New(opts...); err != nil {
 		rt.Error("status", "error", "error", err)
 		return nil, err
 	}

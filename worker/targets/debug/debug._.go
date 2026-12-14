@@ -50,7 +50,6 @@ func New(
 func (t *Debug) Load() error {
 	t.rt.Info("load target", "debug", "id", t.def.ID,
 		"emulates", t.def.Debug.Emulates)
-	t.rt.Debug("config", t.def)
 	return nil
 }
 

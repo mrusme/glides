@@ -2,8 +2,13 @@ package email
 
 import (
 	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
 	"github.com/wneessen/go-mail"
+	"xn--gckvb8fzb.com/glides/errs"
 	"xn--gckvb8fzb.com/glides/models/asyncjob"
 )
 
@@ -66,6 +71,24 @@ func (t *Email) PrepareMessage(
 	}
 
 	return message, nil
+}
+
+var reservedHeaders = []string{
+	"bcc", "cc", "content-transfer-encoding", "content-type", "date", "from",
+	"message-id", "mime-version", "precedence", "reply-to", "return-path",
+	"sender", "subject", "to",
+}
+
+func setHeaders(message *mail.Msg, headers map[string]string) error {
+	for _, name := range slices.Sorted(maps.Keys(headers)) {
+		value := headers[name]
+		if name == "" || strings.ContainsAny(name, "\r\n:\t ") || strings.ContainsAny(value, "\r\n") ||
+			slices.Contains(reservedHeaders, strings.ToLower(name)) {
+			return fmt.Errorf("%w: %q", errs.ErrMessageHeaderInvalid, name)
+		}
+		message.SetGenHeader(mail.Header(name), value)
+	}
+	return nil
 }
 
 func (t *Email) SendMessages(
